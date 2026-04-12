@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, ArrowLeftRight, Package, TrendingUp } from "lucide-react";
+import { LayoutDashboard, Users, ArrowLeftRight, Package, TrendingUp, LogOut } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import {
@@ -27,16 +27,21 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarContent>
-        <div className="px-4 py-5">
+      <SidebarContent className="flex flex-col h-full">
+        {/* Logo */}
+        <div className="px-4 py-5 flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-full bg-sidebar-primary flex items-center justify-center shrink-0">
+            <span className="text-sm font-bold text-sidebar-background font-heading">D</span>
+          </div>
           {!collapsed && (
-            <h1 className="text-xl font-heading text-sidebar-primary tracking-wide">
-              PawnShop
+            <h1 className="text-lg font-heading text-sidebar-primary tracking-wide">
+              DHANMITRA
             </h1>
           )}
-          {collapsed && <span className="text-sidebar-primary text-lg font-heading">P</span>}
         </div>
-        <SidebarGroup>
+
+        {/* Navigation */}
+        <SidebarGroup className="flex-1">
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
@@ -57,6 +62,26 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* User profile at bottom */}
+        <div className="border-t border-sidebar-border px-3 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center shrink-0">
+              <span className="text-xs font-medium text-sidebar-foreground">RK</span>
+            </div>
+            {!collapsed && (
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-sidebar-foreground truncate">Ravi Kumar</p>
+                <p className="text-[10px] text-sidebar-foreground/60 truncate">Owner · Coimbatore</p>
+              </div>
+            )}
+            {!collapsed && (
+              <button className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors">
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
       </SidebarContent>
     </Sidebar>
   );
