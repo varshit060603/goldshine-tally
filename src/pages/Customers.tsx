@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,13 +20,12 @@ import {
 } from "lucide-react";
 
 export default function Customers() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [payLoanOpen, setPayLoanOpen] = useState<Loan | null>(null);
   const [payPurchaseOpen, setPayPurchaseOpen] = useState<Purchase | null>(null);
-  const [newLoanOpen, setNewLoanOpen] = useState(false);
-  const [newPurchaseOpen, setNewPurchaseOpen] = useState(false);
   const [expandedLoan, setExpandedLoan] = useState<string | null>(null);
   const [expandedPurchase, setExpandedPurchase] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState("");
@@ -103,13 +103,11 @@ export default function Customers() {
   };
 
   const handleNewLoan = () => {
-    toast.success("New loan created successfully!");
-    setNewLoanOpen(false);
+    if (selectedCustomer) navigate(`/new-loan?customer=${selectedCustomer.id}`);
   };
 
   const handleNewPurchase = () => {
-    toast.success("New purchase recorded successfully!");
-    setNewPurchaseOpen(false);
+    if (selectedCustomer) navigate(`/new-purchase?customer=${selectedCustomer.id}`);
   };
 
   return (
