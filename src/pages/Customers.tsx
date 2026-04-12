@@ -225,10 +225,10 @@ export default function Customers() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setNewLoanOpen(true)}>
+                  <Button size="sm" variant="outline" onClick={handleNewLoan}>
                     <Plus className="h-3 w-3 mr-1" /> New Loan
                   </Button>
-                  <Button size="sm" onClick={() => setNewPurchaseOpen(true)}>
+                  <Button size="sm" onClick={handleNewPurchase}>
                     <Plus className="h-3 w-3 mr-1" /> New Purchase
                   </Button>
                 </div>
@@ -296,7 +296,7 @@ export default function Customers() {
                 <Card><CardContent className="p-8 text-center text-muted-foreground">
                   <Scale className="h-8 w-8 mx-auto mb-2 opacity-30" />
                   <p>No loans yet</p>
-                  <Button size="sm" variant="outline" className="mt-2" onClick={() => setNewLoanOpen(true)}>
+                  <Button size="sm" variant="outline" className="mt-2" onClick={handleNewLoan}>
                     <Plus className="h-3 w-3 mr-1" /> Create First Loan
                   </Button>
                 </CardContent></Card>
@@ -427,7 +427,7 @@ export default function Customers() {
                 <Card><CardContent className="p-8 text-center text-muted-foreground">
                   <IndianRupee className="h-8 w-8 mx-auto mb-2 opacity-30" />
                   <p>No purchases yet</p>
-                  <Button size="sm" variant="outline" className="mt-2" onClick={() => setNewPurchaseOpen(true)}>
+                  <Button size="sm" variant="outline" className="mt-2" onClick={handleNewPurchase}>
                     <Plus className="h-3 w-3 mr-1" /> Record First Purchase
                   </Button>
                 </CardContent></Card>
@@ -607,74 +607,3 @@ export default function Customers() {
         </DialogContent>
       </Dialog>
 
-      {/* ========== NEW LOAN DIALOG ========== */}
-      <Dialog open={newLoanOpen} onOpenChange={setNewLoanOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="font-heading">New Loan for {selectedCustomer?.fullName}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="bg-muted/40 rounded-lg p-3 text-xs">
-              <p className="font-medium mb-1">Today's Rates</p>
-              <div className="flex gap-4">
-                <span>22K: {formatCurrency(todayRate.rate22kPerGram)}/g</span>
-                <span>24K: {formatCurrency(todayRate.rate24kPerGram)}/g</span>
-                <span>18K: {formatCurrency(todayRate.rate18kPerGram)}/g</span>
-                <span>Silver: {formatCurrency(todayRate.silverRatePerGram)}/g</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Metal Type</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent></Select></div>
-              <div><Label>Purity</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem><SelectItem value="925">925 Silver</SelectItem></SelectContent></Select></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Collateral Weight (g)</Label><Input type="number" placeholder="0" /></div>
-              <div><Label>Collateral Value (₹)</Label><Input type="number" placeholder="Auto-calculated" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Loan Amount (₹)</Label><Input type="number" placeholder="0" /></div>
-              <div><Label>Interest Rate (%)</Label><Input type="number" placeholder="12" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Tenure (months)</Label><Input type="number" placeholder="6" /></div>
-              <div><Label>Interest Type</Label><Select><SelectTrigger><SelectValue placeholder="Monthly" /></SelectTrigger><SelectContent><SelectItem value="monthly">Monthly</SelectItem><SelectItem value="quarterly">Quarterly</SelectItem></SelectContent></Select></div>
-            </div>
-            <div><Label>Notes</Label><Input placeholder="Item description, any special notes..." /></div>
-            <Button className="w-full" onClick={handleNewLoan}>Create Loan</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ========== NEW PURCHASE DIALOG ========== */}
-      <Dialog open={newPurchaseOpen} onOpenChange={setNewPurchaseOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="font-heading">New Purchase by {selectedCustomer?.fullName}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="bg-muted/40 rounded-lg p-3 text-xs">
-              <p className="font-medium mb-1">Today's Rates</p>
-              <div className="flex gap-4">
-                <span>22K: {formatCurrency(todayRate.rate22kPerGram)}/g</span>
-                <span>24K: {formatCurrency(todayRate.rate24kPerGram)}/g</span>
-                <span>18K: {formatCurrency(todayRate.rate18kPerGram)}/g</span>
-                <span>Silver: {formatCurrency(todayRate.silverRatePerGram)}/g</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Item Type</Label><Input placeholder="Chain, Bangles, Ring..." /></div>
-              <div><Label>Metal</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent></Select></div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div><Label>Purity</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem><SelectItem value="925">925</SelectItem></SelectContent></Select></div>
-              <div><Label>Weight (g)</Label><Input type="number" placeholder="0" /></div>
-              <div><Label>Making (₹)</Label><Input type="number" placeholder="0" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Total Amount (₹)</Label><Input type="number" placeholder="Auto-calculated" /></div>
-              <div><Label>Payment Mode</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="UPI">UPI</SelectItem><SelectItem value="part">Part Payment</SelectItem></SelectContent></Select></div>
-            </div>
-            <div><Label>Notes</Label><Input placeholder="Optional notes..." /></div>
-            <Button className="w-full" onClick={handleNewPurchase}>Record Purchase</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
