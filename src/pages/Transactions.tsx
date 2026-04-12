@@ -1,24 +1,27 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  loans, purchases, customers, getCustomer, formatCurrency,
+  loans, purchases, getCustomer, formatCurrency,
 } from "@/data/dummy";
 import { Search, Plus, Filter } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type TxType = "all" | "loan" | "purchase";
 
 export default function Transactions() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TxType>("all");
-  const [newTxOpen, setNewTxOpen] = useState(false);
-  const [newTxType, setNewTxType] = useState<"loan" | "purchase">("loan");
 
   const allTx = [
     ...loans.map(l => ({ ...l, txType: "loan" as const, date: l.startDate, amount: l.loanAmount, customerName: getCustomer(l.customerId)?.fullName || "" })),
@@ -38,53 +41,15 @@ export default function Transactions() {
           <h1 className="text-2xl font-heading">Transactions</h1>
           <p className="text-sm text-muted-foreground">All loans and purchases</p>
         </div>
-        <Dialog open={newTxOpen} onOpenChange={setNewTxOpen}>
-          <DialogTrigger asChild>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-1" /> New Transaction</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle className="font-heading">New Transaction</DialogTitle></DialogHeader>
-            <Tabs value={newTxType} onValueChange={v => setNewTxType(v as "loan" | "purchase")}>
-              <TabsList className="w-full">
-                <TabsTrigger value="loan" className="flex-1">Loan</TabsTrigger>
-                <TabsTrigger value="purchase" className="flex-1">Purchase</TabsTrigger>
-              </TabsList>
-              <TabsContent value="loan" className="space-y-3 mt-3">
-                <div><Label>Customer Phone / Aadhaar</Label><Input placeholder="Search customer..." /></div>
-                <p className="text-xs text-muted-foreground">Customer not found? <button className="text-primary underline">Add new customer</button></p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Metal Type</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent></Select></div>
-                  <div><Label>Purity</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem><SelectItem value="925">925 Silver</SelectItem></SelectContent></Select></div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Weight (grams)</Label><Input type="number" placeholder="0" /></div>
-                  <div><Label>Loan Amount (₹)</Label><Input type="number" placeholder="0" /></div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Interest Rate (%)</Label><Input type="number" placeholder="12" /></div>
-                  <div><Label>Tenure (months)</Label><Input type="number" placeholder="6" /></div>
-                </div>
-                <div><Label>Notes</Label><Input placeholder="Optional notes" /></div>
-                <Button className="w-full" onClick={() => setNewTxOpen(false)}>Create Loan</Button>
-              </TabsContent>
-              <TabsContent value="purchase" className="space-y-3 mt-3">
-                <div><Label>Customer Phone / Aadhaar</Label><Input placeholder="Search customer..." /></div>
-                <p className="text-xs text-muted-foreground">Customer not found? <button className="text-primary underline">Add new customer</button></p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Item Type</Label><Input placeholder="Chain, Ring..." /></div>
-                  <div><Label>Metal</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent></Select></div>
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div><Label>Purity</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem></SelectContent></Select></div>
-                  <div><Label>Weight (g)</Label><Input type="number" placeholder="0" /></div>
-                  <div><Label>Making (₹)</Label><Input type="number" placeholder="0" /></div>
-                </div>
-                <div><Label>Payment Mode</Label><Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="UPI">UPI</SelectItem><SelectItem value="part">Part Payment</SelectItem></SelectContent></Select></div>
-                <Button className="w-full" onClick={() => setNewTxOpen(false)}>Create Purchase</Button>
-              </TabsContent>
-            </Tabs>
-          </DialogContent>
-        </Dialog>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => navigate("/new-loan")}>New Loan</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate("/new-purchase")}>New Purchase</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Filters */}
