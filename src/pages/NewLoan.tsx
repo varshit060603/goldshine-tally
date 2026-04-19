@@ -324,6 +324,27 @@ export default function NewLoan() {
           </Card>
         </div>
       </div>
+
+      {/* Add custom karat dialog */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-heading flex items-center gap-2"><Pencil className="h-4 w-4" /> Add Custom Karat</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Metal</Label>
+              <Select value={newKaratMetal} onValueChange={v => setNewKaratMetal(v as any)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div><Label>Karat / Purity Label</Label><Input placeholder="e.g. 16K, 14K, 800 Silver" value={newKarat} onChange={e => setNewKarat(e.target.value)} /></div>
+            <div><Label>Rate per gram (₹)</Label><Input type="number" placeholder="0" value={newKaratRate} onChange={e => setNewKaratRate(e.target.value)} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button onClick={handleAddKarat}>Add</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
