@@ -9,6 +9,7 @@ import Customers from "@/pages/Customers";
 import Transactions from "@/pages/Transactions";
 import Inventory from "@/pages/Inventory";
 import GoldRates from "@/pages/GoldRates";
+import Operations from "@/pages/Operations";
 import NewLoan from "@/pages/NewLoan";
 import NewPurchase from "@/pages/NewPurchase";
 import NotFound from "./pages/NotFound.tsx";
@@ -28,6 +29,7 @@ const App = () => (
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/rates" element={<GoldRates />} />
+            <Route path="/operations" element={<Operations />} />
             <Route path="/new-loan" element={<NewLoan />} />
             <Route path="/new-purchase" element={<NewPurchase />} />
           </Route>

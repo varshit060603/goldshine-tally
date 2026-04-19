@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, ArrowLeftRight, Package, TrendingUp, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, ArrowLeftRight, Package, TrendingUp, LogOut, Activity } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import {
@@ -18,6 +18,7 @@ const items = [
   { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
   { title: "Inventory", url: "/inventory", icon: Package },
   { title: "Gold Rates", url: "/rates", icon: TrendingUp },
+  { title: "Operations", url: "/operations", icon: Activity },
 ];
 
 export function AppSidebar() {
