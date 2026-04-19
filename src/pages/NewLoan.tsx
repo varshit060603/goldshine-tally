@@ -6,9 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Calculator, IndianRupee, Scale, Calendar, Percent } from "lucide-react";
+import { ArrowLeft, Calculator, IndianRupee, Scale, Calendar, Percent, Plus, Pencil } from "lucide-react";
 import { customers, todayRate, formatCurrency, getCustomer } from "@/data/dummy";
+
+interface RateRow { key: string; label: string; rate: number; metal: "gold" | "silver"; }
 
 export default function NewLoan() {
   const navigate = useNavigate();
@@ -27,15 +30,41 @@ export default function NewLoan() {
   const [customerSearch, setCustomerSearch] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState(customerId || "");
 
+  // Editable rate table — seeded from todayRate, fully editable + custom karats
+  const [rates, setRates] = useState<RateRow[]>([
+    { key: "24K", label: "24K", rate: todayRate.rate24kPerGram, metal: "gold" },
+    { key: "22K", label: "22K", rate: todayRate.rate22kPerGram, metal: "gold" },
+    { key: "18K", label: "18K", rate: todayRate.rate18kPerGram, metal: "gold" },
+    { key: "925", label: "925 Silver", rate: todayRate.silverRatePerGram, metal: "silver" },
+  ]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newKarat, setNewKarat] = useState("");
+  const [newKaratRate, setNewKaratRate] = useState("");
+  const [newKaratMetal, setNewKaratMetal] = useState<"gold" | "silver">("gold");
+
   const selectedCustomer = selectedCustomerId ? getCustomer(selectedCustomerId) : null;
 
   const ratePerGram = useMemo(() => {
-    if (metal === "silver") return todayRate.silverRatePerGram;
-    if (purity === "24K") return todayRate.rate24kPerGram;
-    if (purity === "22K") return todayRate.rate22kPerGram;
-    if (purity === "18K") return todayRate.rate18kPerGram;
-    return todayRate.rate22kPerGram;
-  }, [metal, purity]);
+    const found = rates.find(r => r.key === purity && r.metal === metal);
+    return found?.rate ?? 0;
+  }, [metal, purity, rates]);
+
+  const updateRate = (key: string, value: string) => {
+    setRates(rs => rs.map(r => r.key === key ? { ...r, rate: parseFloat(value) || 0 } : r));
+  };
+
+  const handleAddKarat = () => {
+    const k = newKarat.trim().toUpperCase();
+    if (!k) { toast.error("Enter karat label e.g. 16K"); return; }
+    if (rates.some(r => r.key === k)) { toast.error("Karat already exists"); return; }
+    const r = parseFloat(newKaratRate) || 0;
+    if (r <= 0) { toast.error("Enter rate per gram"); return; }
+    setRates([...rates, { key: k, label: k, rate: r, metal: newKaratMetal }]);
+    setNewKarat(""); setNewKaratRate(""); setAddOpen(false);
+    toast.success(`Added ${k}`);
+  };
+
+  const availablePurities = rates.filter(r => r.metal === metal);
 
   const collateralValue = useMemo(() => {
     const w = parseFloat(weight) || 0;
