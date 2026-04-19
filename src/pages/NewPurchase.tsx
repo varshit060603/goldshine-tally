@@ -184,18 +184,33 @@ export default function NewPurchase() {
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-base font-heading">Metal & Weight</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs">
-                <p className="font-medium mb-1 text-muted-foreground uppercase tracking-wider text-[10px]">Today's Rates — {todayRate.rateDate}</p>
-                <div className="grid grid-cols-4 gap-2">
-                  <div><span className="text-muted-foreground">24K:</span> <span className="font-medium">{formatCurrency(todayRate.rate24kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">22K:</span> <span className="font-medium">{formatCurrency(todayRate.rate22kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">18K:</span> <span className="font-medium">{formatCurrency(todayRate.rate18kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">Silver:</span> <span className="font-medium">{formatCurrency(todayRate.silverRatePerGram)}</span></div>
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px]">Today's Rates — {todayRate.rateDate} (editable)</p>
+                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setAddOpen(true)}>
+                    <Plus className="h-3 w-3 mr-1" /> Add karat
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {rates.map(r => (
+                    <div key={r.key} className="flex items-center gap-1.5">
+                      <Label className="text-[11px] text-muted-foreground w-14 shrink-0">{r.label}</Label>
+                      <div className="relative flex-1">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">₹</span>
+                        <Input
+                          type="number"
+                          value={r.rate}
+                          onChange={e => updateRate(r.key, e.target.value)}
+                          className="h-8 pl-5 pr-1 text-xs"
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div><Label>Metal</Label>
-                  <Select value={metal} onValueChange={v => setMetal(v as any)}>
+                  <Select value={metal} onValueChange={v => { setMetal(v as any); const first = rates.find(r => r.metal === v); if (first) setPurity(first.key); }}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent>
                   </Select>
@@ -204,11 +219,9 @@ export default function NewPurchase() {
                   <Select value={purity} onValueChange={setPurity}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {metal === "gold" ? (
-                        <><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem></>
-                      ) : (
-                        <SelectItem value="925">925 Silver</SelectItem>
-                      )}
+                      {availablePurities.map(p => (
+                        <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
