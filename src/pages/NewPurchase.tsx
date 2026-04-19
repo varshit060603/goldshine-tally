@@ -6,9 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, ShoppingBag, IndianRupee } from "lucide-react";
+import { ArrowLeft, ShoppingBag, IndianRupee, Plus, Pencil } from "lucide-react";
 import { customers, todayRate, formatCurrency, getCustomer } from "@/data/dummy";
+
+interface RateRow { key: string; label: string; rate: number; metal: "gold" | "silver"; }
 
 const ITEM_TYPES = [
   { name: "Chain", icon: "⛓️" },
@@ -43,15 +46,38 @@ export default function NewPurchase() {
   const [customerSearch, setCustomerSearch] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState(customerId || "");
 
+  const [rates, setRates] = useState<RateRow[]>([
+    { key: "24K", label: "24K", rate: todayRate.rate24kPerGram, metal: "gold" },
+    { key: "22K", label: "22K", rate: todayRate.rate22kPerGram, metal: "gold" },
+    { key: "18K", label: "18K", rate: todayRate.rate18kPerGram, metal: "gold" },
+    { key: "925", label: "925 Silver", rate: todayRate.silverRatePerGram, metal: "silver" },
+  ]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newKarat, setNewKarat] = useState("");
+  const [newKaratRate, setNewKaratRate] = useState("");
+  const [newKaratMetal, setNewKaratMetal] = useState<"gold" | "silver">("gold");
+
   const selectedCustomer = selectedCustomerId ? getCustomer(selectedCustomerId) : null;
 
   const ratePerGram = useMemo(() => {
-    if (metal === "silver") return todayRate.silverRatePerGram;
-    if (purity === "24K") return todayRate.rate24kPerGram;
-    if (purity === "22K") return todayRate.rate22kPerGram;
-    if (purity === "18K") return todayRate.rate18kPerGram;
-    return todayRate.rate22kPerGram;
-  }, [metal, purity]);
+    const found = rates.find(r => r.key === purity && r.metal === metal);
+    return found?.rate ?? 0;
+  }, [metal, purity, rates]);
+
+  const updateRate = (key: string, value: string) => {
+    setRates(rs => rs.map(r => r.key === key ? { ...r, rate: parseFloat(value) || 0 } : r));
+  };
+  const handleAddKarat = () => {
+    const k = newKarat.trim().toUpperCase();
+    if (!k) { toast.error("Enter karat label e.g. 16K"); return; }
+    if (rates.some(r => r.key === k)) { toast.error("Karat already exists"); return; }
+    const r = parseFloat(newKaratRate) || 0;
+    if (r <= 0) { toast.error("Enter rate per gram"); return; }
+    setRates([...rates, { key: k, label: k, rate: r, metal: newKaratMetal }]);
+    setNewKarat(""); setNewKaratRate(""); setAddOpen(false);
+    toast.success(`Added ${k}`);
+  };
+  const availablePurities = rates.filter(r => r.metal === metal);
 
   const metalCost = Math.round((parseFloat(weight) || 0) * ratePerGram);
   const making = parseFloat(makingCharges) || 0;
@@ -158,18 +184,33 @@ export default function NewPurchase() {
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-base font-heading">Metal & Weight</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs">
-                <p className="font-medium mb-1 text-muted-foreground uppercase tracking-wider text-[10px]">Today's Rates — {todayRate.rateDate}</p>
-                <div className="grid grid-cols-4 gap-2">
-                  <div><span className="text-muted-foreground">24K:</span> <span className="font-medium">{formatCurrency(todayRate.rate24kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">22K:</span> <span className="font-medium">{formatCurrency(todayRate.rate22kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">18K:</span> <span className="font-medium">{formatCurrency(todayRate.rate18kPerGram)}</span></div>
-                  <div><span className="text-muted-foreground">Silver:</span> <span className="font-medium">{formatCurrency(todayRate.silverRatePerGram)}</span></div>
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px]">Today's Rates — {todayRate.rateDate} (editable)</p>
+                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setAddOpen(true)}>
+                    <Plus className="h-3 w-3 mr-1" /> Add karat
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {rates.map(r => (
+                    <div key={r.key} className="flex items-center gap-1.5">
+                      <Label className="text-[11px] text-muted-foreground w-14 shrink-0">{r.label}</Label>
+                      <div className="relative flex-1">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">₹</span>
+                        <Input
+                          type="number"
+                          value={r.rate}
+                          onChange={e => updateRate(r.key, e.target.value)}
+                          className="h-8 pl-5 pr-1 text-xs"
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div><Label>Metal</Label>
-                  <Select value={metal} onValueChange={v => setMetal(v as any)}>
+                  <Select value={metal} onValueChange={v => { setMetal(v as any); const first = rates.find(r => r.metal === v); if (first) setPurity(first.key); }}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent>
                   </Select>
@@ -178,11 +219,9 @@ export default function NewPurchase() {
                   <Select value={purity} onValueChange={setPurity}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {metal === "gold" ? (
-                        <><SelectItem value="24K">24K</SelectItem><SelectItem value="22K">22K</SelectItem><SelectItem value="18K">18K</SelectItem></>
-                      ) : (
-                        <SelectItem value="925">925 Silver</SelectItem>
-                      )}
+                      {availablePurities.map(p => (
+                        <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -285,6 +324,26 @@ export default function NewPurchase() {
           </Card>
         </div>
       </div>
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-heading flex items-center gap-2"><Pencil className="h-4 w-4" /> Add Custom Karat</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Metal</Label>
+              <Select value={newKaratMetal} onValueChange={v => setNewKaratMetal(v as any)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="gold">Gold</SelectItem><SelectItem value="silver">Silver</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div><Label>Karat / Purity Label</Label><Input placeholder="e.g. 16K, 14K, 800 Silver" value={newKarat} onChange={e => setNewKarat(e.target.value)} /></div>
+            <div><Label>Rate per gram (₹)</Label><Input type="number" placeholder="0" value={newKaratRate} onChange={e => setNewKaratRate(e.target.value)} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button onClick={handleAddKarat}>Add</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
