@@ -1,6 +1,7 @@
 import { LayoutDashboard, Users, ArrowLeftRight, Package, TrendingUp, LogOut, Activity } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getUser, logout } from "@/lib/auth";
 import {
   Sidebar,
   SidebarContent,
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const items = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Customers", url: "/customers", icon: Users },
   { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
   { title: "Inventory", url: "/inventory", icon: Package },
@@ -25,6 +26,16 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const navigate = useNavigate();
+  const user = getUser();
+  const initials = user?.name
+    ? user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()
+    : "RK";
+
+  const handleLogout = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -50,7 +61,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink
                       to={item.url}
-                      end={item.url === "/"}
+                      end={item.url === "/dashboard"}
                       className="hover:bg-sidebar-accent/60"
                       activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                     >
@@ -68,16 +79,20 @@ export function AppSidebar() {
         <div className="border-t border-sidebar-border px-3 py-3">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center shrink-0">
-              <span className="text-xs font-medium text-sidebar-foreground">RK</span>
+              <span className="text-xs font-medium text-sidebar-foreground">{initials}</span>
             </div>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-sidebar-foreground truncate">Ravi Kumar</p>
+                <p className="text-xs font-medium text-sidebar-foreground truncate">{user?.name || "Ravi Kumar"}</p>
                 <p className="text-[10px] text-sidebar-foreground/60 truncate">Owner · Coimbatore</p>
               </div>
             )}
             {!collapsed && (
-              <button className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors">
+              <button
+                onClick={handleLogout}
+                title="Log out"
+                className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+              >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             )}
