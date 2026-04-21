@@ -92,7 +92,7 @@ export default function Landing() {
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.1 }}
             className="font-heading text-[2.75rem] md:text-7xl leading-[1.05] tracking-tight"
           >
             Run your shop with
@@ -140,7 +140,7 @@ export default function Landing() {
         <motion.div
           initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1, delay: 0.5, ease: EASE }}
           className="mt-20 max-w-5xl mx-auto px-6"
         >
           <div className="relative rounded-2xl border border-border/60 bg-card shadow-[0_30px_80px_-20px_hsl(var(--primary)/0.25)] overflow-hidden">
@@ -212,7 +212,7 @@ export default function Landing() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.6, delay: i * 0.05, ease: EASE }}
               className="group bg-card p-8 hover:bg-secondary/30 transition-colors duration-500"
             >
               <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-5 group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-500">
