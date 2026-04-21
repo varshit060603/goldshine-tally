@@ -50,21 +50,26 @@ export default function Login() {
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-secondary/30 flex flex-col">
-      <header className="px-6 h-16 flex items-center">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-heading text-base">D</span>
+    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
+      <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full bg-primary/[0.05] blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-accent/40 blur-3xl pointer-events-none" />
+
+      <header className="px-6 h-16 flex items-center relative z-10">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center transition-transform group-hover:scale-105">
+            <span className="text-primary-foreground font-heading text-sm">D</span>
           </div>
-          <span className="font-heading text-xl tracking-wide text-primary">DHANMITRA</span>
+          <span className="font-heading text-lg tracking-wide text-primary">DhanMitra</span>
         </Link>
       </header>
-      <main className="flex-1 flex items-center justify-center px-6 py-10">
-        <Card className="w-full max-w-md p-8 shadow-lg">
-          <h1 className="font-heading text-3xl">{title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground mb-7">{subtitle}</p>
-          {children}
-        </Card>
+      <main className="flex-1 flex items-center justify-center px-6 py-10 relative z-10">
+        <div className="w-full max-w-md animate-fade-up">
+          <Card className="p-8 md:p-10 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.25)] border-border/60 backdrop-blur-sm bg-card/80">
+            <h1 className="font-heading text-3xl md:text-4xl tracking-tight">{title}</h1>
+            <p className="mt-2 text-sm text-muted-foreground mb-8">{subtitle}</p>
+            {children}
+          </Card>
+        </div>
       </main>
     </div>
   );
