@@ -58,6 +58,12 @@
 }
 
 @layer base {
+  /* Fluid root font-size: scales smoothly across 12" (~1280px) to 16" (~1920px) laptops.
+     All rem-based spacing, typography and component sizing adapt automatically. */
+  html {
+    font-size: clamp(14px, 0.7vw + 10px, 17px);
+  }
+
   * {
     @apply border-border;
   }
