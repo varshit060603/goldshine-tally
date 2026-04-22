@@ -37,7 +37,7 @@ export default function Landing() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       {/* Nav */}
       <header className="sticky top-0 z-50 backdrop-blur-md bg-background/70 border-b border-border/60">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5 animate-fade-in">
             <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center shadow-sm">
               <span className="text-primary-foreground font-heading text-base">D</span>
@@ -64,7 +64,7 @@ export default function Landing() {
       </header>
 
       {/* Hero */}
-      <section className="relative max-w-6xl mx-auto px-6 pt-24 pb-28 text-center">
+      <section className="relative max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-8 pt-24 pb-28 text-center">
         {/* decorative blobs */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div className="absolute top-10 left-1/4 h-72 w-72 rounded-full bg-primary/10 blur-3xl animate-blob" />
@@ -134,7 +134,7 @@ export default function Landing() {
       </section>
 
       {/* Features */}
-      <section id="features" className="max-w-6xl mx-auto px-6 py-20">
+      <section id="features" className="max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-8 py-20">
         <div className="text-center mb-14 reveal" data-reveal>
           <h2 className="font-heading text-3xl md:text-5xl tracking-tight">Everything your shop needs</h2>
           <p className="mt-3 text-muted-foreground">From the front counter to year-end P&amp;L.</p>
@@ -160,7 +160,7 @@ export default function Landing() {
       {/* Why */}
       <section id="why" className="relative bg-secondary/40 border-y border-border/60 overflow-hidden">
         <div aria-hidden className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl" />
-        <div className="max-w-6xl mx-auto px-6 py-24 grid md:grid-cols-2 gap-12 items-center relative">
+        <div className="max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-8 py-24 grid md:grid-cols-2 gap-12 items-center relative">
           <div className="reveal" data-reveal>
             <h2 className="font-heading text-3xl md:text-5xl tracking-tight">Made for the way you actually work</h2>
             <p className="mt-4 text-muted-foreground">
@@ -225,7 +225,7 @@ export default function Landing() {
       </section>
 
       <footer className="border-t border-border/60">
-        <div className="max-w-6xl mx-auto px-6 py-6 text-xs text-muted-foreground flex items-center justify-between">
+        <div className="max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-8 py-6 text-xs text-muted-foreground flex items-center justify-between">
           <span>© {new Date().getFullYear()} DhanMitra</span>
           <span>Made for India's gold & pawn shops</span>
         </div>
