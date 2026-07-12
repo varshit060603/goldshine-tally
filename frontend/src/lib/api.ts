@@ -8,8 +8,8 @@ const TOKEN_KEY = "dm_token";
 function resolveBaseUrl(): string {
   const env = import.meta.env as Record<string, string | undefined>;
   const raw =
-    env.REACT_APP_BACKEND_URL ||
     env.VITE_API_BASE_URL ||
+    env.VITE_BACKEND_URL ||
     "http://localhost:8001";
   const trimmed = raw.replace(/\/$/, "");
   // If the URL doesn't already end with /api, append it.
@@ -149,6 +149,10 @@ export interface UiCustomer {
   phone: string;
   aadhaarNumber: string;
   address: string;
+  idProofType: string;
+  idProofNumber: string;
+  photoUrl: string;
+  idPhotoUrl: string;
   createdAt: string;
 }
 
@@ -168,8 +172,32 @@ export function toUiCustomer(c: CustomerOut): UiCustomer {
     phone: c.phone,
     aadhaarNumber: c.aadhar_number || "",
     address: c.address || "",
+    idProofType: c.id_proof_type || "",
+    idProofNumber: c.id_proof_number || "",
+    photoUrl: c.photo_url || "",
+    idPhotoUrl: c.id_photo_url || "",
     createdAt: c.created_at,
   };
+}
+
+/**
+ * Format an ISO date/datetime string as `dd-mm-yyyy` (Indian style).
+ * Returns "—" if the input is falsy or unparseable.
+ */
+export function formatDate(input?: string | Date | null): string {
+  if (!input) return "—";
+  const d = input instanceof Date ? input : new Date(input);
+  if (isNaN(d.getTime())) {
+    // Try YYYY-MM-DD fallback if new Date failed
+    const s = String(input).slice(0, 10);
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    return "—";
+  }
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
 }
 
 export function toUiGoldRate(r: GoldRateOut): UiGoldRate {

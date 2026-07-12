@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { api, formatCurrency, toUiGoldRate, type GoldRateOut } from "@/lib/api";
+import { api, formatCurrency, formatDate, toUiGoldRate, type GoldRateOut } from "@/lib/api";
 
 function todayStr() {
   return new Date().toISOString().split("T")[0];
@@ -177,7 +177,7 @@ export default function GoldRates() {
         <>
           <Card className="border-primary/20 bg-primary/5">
             <CardContent className="p-5">
-              <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider">Latest — {latest.rateDate}</p>
+              <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider">Latest — {formatDate(latest.rateDate)}</p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Gold 24K", val: latest.rate24kPerGram, prev: prev?.rate24kPerGram ?? latest.rate24kPerGram },
@@ -249,7 +249,7 @@ export default function GoldRates() {
                         const raw = (ratesRaw as GoldRateOut[]).find((x) => x.id === r.id)!;
                         return (
                           <tr key={r.id} className="border-b last:border-0">
-                            <td className="py-2">{r.rateDate}</td>
+                            <td className="py-2">{formatDate(r.rateDate)}</td>
                             <td className="text-right">{formatCurrency(r.rate24kPerGram)}</td>
                             <td className="text-right">{formatCurrency(r.rate22kPerGram)}</td>
                             <td className="text-right">{formatCurrency(r.rate18kPerGram)}</td>
@@ -263,7 +263,7 @@ export default function GoldRates() {
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => {
-                                    if (confirm(`Delete rate for ${r.rateDate}?`)) deleteMutation.mutate(r.id);
+                                    if (confirm(`Delete rate for ${formatDate(r.rateDate)}?`)) deleteMutation.mutate(r.id);
                                   }}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -285,7 +285,7 @@ export default function GoldRates() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-heading">Edit Rate {editing?.rate_date}</DialogTitle>
+            <DialogTitle className="font-heading">Edit Rate {editing ? formatDate(editing.rate_date) : ""}</DialogTitle>
           </DialogHeader>
           {editing && (
             <div className="space-y-3">

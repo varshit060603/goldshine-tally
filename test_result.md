@@ -345,3 +345,51 @@ agent_communication:
       Minor console warnings (non-critical):
       - React Router future flag warnings (v7 migration notices)
       - Cloudflare RUM network error (unrelated to bug fix)
+
+  - agent: "main"
+    message: |
+      Bug fix batch — user reported:
+        1. Clicking a customer shows a blank/broken customer detail page
+        2. Dashboard doesn't show every value the backend returns
+        3. "View" button on Transactions is inert — no dialog opens
+        4. Transactions search causes the whole screen to go blank
+        5. Dates should render in Indian dd-mm-yyyy format everywhere
+
+      Fixes applied (all in /app/frontend/src):
+        - lib/api.ts: added formatDate(input) → dd-mm-yyyy helper (handles ISO,
+          bare YYYY-MM-DD, Date objects, and null-safe). Extended UiCustomer to
+          expose idProofType / idProofNumber / photoUrl / idPhotoUrl, and mapped
+          them from CustomerOut.
+        - pages/Transactions.tsx: rewrote search filter with null-safe
+          `${tx.id} ${tx.customerName}`.toLowerCase().includes(...) — no more
+          `.toLowerCase() of undefined` crash when a stray record lacks id/name.
+          Added a Detail dialog wired to the "View" button that lazy-fetches
+          /api/loans/{id} or /api/purchases/{id} (which include payments +
+          balance_due) and renders every field including payment history.
+        - pages/Customers.tsx: made list-search null-safe (was calling
+          .toLowerCase() on possibly-undefined name). Customer profile now
+          shows a full details card (phone, aadhaar, ID proof type/number,
+          address, avatar photo, ID photo thumbnail). Loan/purchase card dates
+          all use formatDate.
+        - pages/Dashboard.tsx: uses formatDate for today's rate + recent tx
+          dates. Added the previously-hidden values from /api/dashboard —
+          `loans.this_month_count`, `purchases.this_month_count`, and
+          `transactions.total` — as subtitles on the summary cards.
+        - pages/GoldRates.tsx, NewLoan.tsx, NewPurchase.tsx, Operations.tsx:
+          all remaining direct date renders switched to formatDate.
+
+      Frontend is Vite so it hot-reloaded automatically. No supervisor restart
+      needed. Verified via curl that the frontend still returns HTTP 200.
+      Please verify these fixes end-to-end (see test_plan.current_focus below).
+
+test_plan:
+  current_focus:
+    - "Customer profile — click customer, verify no blank/crash and all fields render (phone, aadhaar, address, ID proof if any, photo if any)"
+    - "Transactions View button — click View on a loan and on a purchase, verify detail dialog opens with all fields + payments + balance_due"
+    - "Transactions search — type a partial customer name or ID and confirm the list filters (no blank screen crash)"
+    - "Date format dd-mm-yyyy on Dashboard (today's rate line, recent transactions), Transactions list + detail, Customer loans/purchases, Gold Rates table, Operations table"
+    - "Dashboard shows this-month counts on the Loans/Purchases summary cards"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+

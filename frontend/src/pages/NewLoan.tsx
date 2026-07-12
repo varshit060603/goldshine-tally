@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ArrowLeft, Calculator, IndianRupee, Scale, Calendar, Percent } from "lucide-react";
-import { api, formatCurrency, toUiCustomer, toUiGoldRate, type CustomerOut, type GoldRateOut } from "@/lib/api";
+import { api, formatCurrency, formatDate, toUiCustomer, toUiGoldRate, type CustomerOut, type GoldRateOut } from "@/lib/api";
 
 const PURITY_OPTS: Record<"gold" | "silver", { key: string; label: string }[]> = {
   gold: [
@@ -206,7 +206,7 @@ export default function NewLoan() {
               {todayRate && (
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1">
-                    Today's Rates — {todayRate.rateDate}
+                    Today's Rates — {formatDate(todayRate.rateDate)}
                   </p>
                   <div className="grid grid-cols-4 gap-2 text-xs">
                     <div>24K: <span className="font-medium">₹{todayRate.rate24kPerGram}/g</span></div>
@@ -411,9 +411,11 @@ export default function NewLoan() {
                     <Calendar className="h-3.5 w-3.5" />
                     <span>
                       Due:{" "}
-                      {new Date(new Date(startDate).setMonth(new Date(startDate).getMonth() + months))
-                        .toISOString()
-                        .split("T")[0]}
+                      {formatDate(
+                        new Date(new Date(startDate).setMonth(new Date(startDate).getMonth() + months))
+                          .toISOString()
+                          .split("T")[0]
+                      )}
                     </span>
                   </div>
                 </>

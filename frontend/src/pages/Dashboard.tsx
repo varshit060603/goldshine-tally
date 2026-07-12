@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/api";
+import { formatCurrency, formatDate } from "@/lib/api";
 import { api, toUiGoldRate, type UiGoldRate } from "@/lib/api";
 import { Users, IndianRupee, TrendingUp, TrendingDown, Scale, ArrowLeftRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -96,12 +96,15 @@ export default function Dashboard() {
   const overdueLoans = dashboard?.loans?.overdue_count ?? 0;
   const loansDisbursed = dashboard?.loans?.disbursed ?? 0;
   const loansDue = dashboard?.loans?.outstanding ?? 0;
+  const loansThisMonth = dashboard?.loans?.this_month_count ?? 0;
   const purchaseRevenue = dashboard?.purchases?.revenue ?? 0;
   const purchaseDue = dashboard?.purchases?.due ?? 0;
+  const purchasesThisMonth = dashboard?.purchases?.this_month_count ?? 0;
   const goldGrams = dashboard?.holdings?.gold_grams ?? 0;
   const silverGrams = dashboard?.holdings?.silver_grams ?? 0;
   const totalLoans = dashboard?.loans?.total_count ?? 0;
   const totalPurchases = dashboard?.purchases?.total_count ?? 0;
+  const totalTransactions = dashboard?.transactions?.total ?? 0;
 
   // Prefer trend from dashboard payload; fall back to /gold-rates/trend if fetched separately.
   const trendPoints: TrendPoint[] =
@@ -130,7 +133,7 @@ export default function Dashboard() {
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="p-5">
             <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider">
-              Today's Rates — {todayRate.rateDate}
+              Today's Rates — {formatDate(todayRate.rateDate)}
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div><p className="text-xs text-muted-foreground">Gold 24K</p><p className="text-xl font-heading">{formatCurrency(todayRate.rate24kPerGram)}<span className="text-xs font-body text-muted-foreground">/g</span></p></div>
@@ -153,8 +156,8 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Gold Holdings" value={`${goldGrams}g`} subtitle="From active loans" icon={Scale} variant="primary" />
         <StatCard title="Silver Holdings" value={`${silverGrams}g`} subtitle="From active loans" icon={Scale} />
-        <StatCard title="Total Purchases" value={String(totalPurchases)} icon={IndianRupee} />
-        <StatCard title="Total Loans" value={String(totalLoans)} icon={ArrowLeftRight} />
+        <StatCard title="Total Purchases" value={String(totalPurchases)} subtitle={`${purchasesThisMonth} this month`} icon={IndianRupee} />
+        <StatCard title="Total Loans" value={String(totalLoans)} subtitle={`${loansThisMonth} this month · ${totalTransactions} txns total`} icon={ArrowLeftRight} />
       </div>
 
       {/* Gold rate trend */}
@@ -201,7 +204,7 @@ export default function Dashboard() {
                     </Badge>
                     <div>
                       <p className="text-sm font-medium">{tx.customer_name || "—"}</p>
-                      <p className="text-xs text-muted-foreground">{tx.date} · {tx.id}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(tx.date)} · {String(tx.id).slice(0, 8)}</p>
                     </div>
                   </div>
                   <div className="text-right">

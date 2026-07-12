@@ -9,7 +9,7 @@ import {
   TrendingUp, TrendingDown, AlertTriangle, Scale, Activity, BarChart3,
 } from "lucide-react";
 import {
-  api, formatCurrency, toUiCustomer, toUiLoan, toUiPurchase, toUiGoldRate,
+  api, formatCurrency, formatDate, toUiCustomer, toUiLoan, toUiPurchase, toUiGoldRate,
   type CustomerOut, type GoldRateOut,
 } from "@/lib/api";
 
@@ -233,7 +233,7 @@ export default function Operations() {
                         <TableCell>
                           <p className="font-medium text-sm">{l.customerName || custMap.get(l.customerId) || "—"}</p>
                           <p className="text-xs text-muted-foreground">
-                            {l.id.slice(0, 8)} · {l.startDate}
+                            {l.id.slice(0, 8)} · {formatDate(l.startDate)}
                           </p>
                         </TableCell>
                         <TableCell>
@@ -297,7 +297,7 @@ export default function Operations() {
                         <TableCell>
                           <p className="font-medium text-sm">{p.id.slice(0, 8)}</p>
                           <p className="text-xs text-muted-foreground">
-                            {p.customerName || custMap.get(p.customerId) || "—"} · {p.purchaseDate}
+                            {p.customerName || custMap.get(p.customerId) || "—"} · {formatDate(p.purchaseDate)}
                           </p>
                         </TableCell>
                         <TableCell>

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ArrowLeft, ShoppingBag, IndianRupee } from "lucide-react";
-import { api, formatCurrency, toUiCustomer, toUiGoldRate, type CustomerOut, type GoldRateOut } from "@/lib/api";
+import { api, formatCurrency, formatDate, toUiCustomer, toUiGoldRate, type CustomerOut, type GoldRateOut } from "@/lib/api";
 
 const PURITY_OPTS: Record<"gold" | "silver", { key: string; label: string }[]> = {
   gold: [
@@ -222,7 +222,7 @@ export default function NewPurchase() {
               {todayRate && (
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs">
                   <p className="uppercase tracking-wider text-muted-foreground text-[10px] mb-1">
-                    Today's Rates — {todayRate.rateDate}
+                    Today's Rates — {formatDate(todayRate.rateDate)}
                   </p>
                   <div className="grid grid-cols-4 gap-2">
                     <div>24K: <span className="font-medium">₹{todayRate.rate24kPerGram}</span></div>

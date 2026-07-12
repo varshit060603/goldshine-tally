@@ -16,7 +16,7 @@ import {
   AlertTriangle, IndianRupee, Scale, Trash2,
 } from "lucide-react";
 import {
-  api, formatCurrency, toUiCustomer, toUiLoan, toUiPurchase,
+  api, formatCurrency, formatDate, toUiCustomer, toUiLoan, toUiPurchase,
   type CustomerOut, type UiCustomer, type UiLoan, type UiPurchase,
 } from "@/lib/api";
 
@@ -55,12 +55,15 @@ export default function Customers() {
 
   const filtered =
     search.length >= 2
-      ? customers.filter(
-          (c) =>
-            c.phone.includes(search) ||
-            (c.aadhaarNumber || "").replace(/-/g, "").includes(search.replace(/-/g, "")) ||
-            c.fullName.toLowerCase().includes(search.toLowerCase())
-        )
+      ? customers.filter((c) => {
+          const q = search.toLowerCase();
+          const qDigits = search.replace(/\D/g, "");
+          return (
+            (c.phone || "").includes(search) ||
+            (qDigits && (c.aadhaarNumber || "").replace(/\D/g, "").includes(qDigits)) ||
+            (c.fullName || "").toLowerCase().includes(q)
+          );
+        })
       : customers;
 
   const addMutation = useMutation({
@@ -297,15 +300,22 @@ export default function Customers() {
             <CardContent className="p-5">
               <div className="flex items-start justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <User className="h-7 w-7 text-primary" />
-                  </div>
+                  {selectedCustomer.photoUrl ? (
+                    <img
+                      src={selectedCustomer.photoUrl}
+                      alt={selectedCustomer.fullName}
+                      className="h-14 w-14 rounded-full object-cover border shrink-0"
+                    />
+                  ) : (
+                    <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <User className="h-7 w-7 text-primary" />
+                    </div>
+                  )}
                   <div>
-                    <h2 className="text-xl font-heading">{selectedCustomer.fullName}</h2>
-                    {selectedCustomer.address && (
-                      <p className="text-sm text-muted-foreground">{selectedCustomer.address}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">Customer since {selectedCustomer.createdAt?.slice(0, 10)}</p>
+                    <h2 className="text-xl font-heading">{selectedCustomer.fullName || "—"}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Customer since {formatDate(selectedCustomer.createdAt)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -327,6 +337,50 @@ export default function Customers() {
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
+              </div>
+
+              {/* Full customer details grid */}
+              <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Phone</p>
+                  <p className="text-sm font-medium flex items-center gap-1">
+                    <Phone className="h-3 w-3" /> {selectedCustomer.phone || "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Aadhaar</p>
+                  <p className="text-sm font-medium flex items-center gap-1">
+                    <CreditCard className="h-3 w-3" /> {selectedCustomer.aadhaarNumber || "—"}
+                  </p>
+                </div>
+                {selectedCustomer.idProofType && (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">ID Proof Type</p>
+                    <p className="text-sm font-medium capitalize">{selectedCustomer.idProofType}</p>
+                  </div>
+                )}
+                {selectedCustomer.idProofNumber && (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">ID Proof Number</p>
+                    <p className="text-sm font-medium">{selectedCustomer.idProofNumber}</p>
+                  </div>
+                )}
+                <div className="col-span-2 md:col-span-4">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Address</p>
+                  <p className="text-sm">{selectedCustomer.address || "—"}</p>
+                </div>
+                {selectedCustomer.idPhotoUrl && (
+                  <div className="col-span-2 md:col-span-4">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">ID Photo</p>
+                    <a href={selectedCustomer.idPhotoUrl} target="_blank" rel="noreferrer">
+                      <img
+                        src={selectedCustomer.idPhotoUrl}
+                        alt="ID"
+                        className="h-24 rounded border object-cover"
+                      />
+                    </a>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -470,8 +524,8 @@ export default function Customers() {
                         <div className="flex gap-4 text-[11px] text-muted-foreground flex-wrap">
                           <span>{l.interestRatePercent}% {l.interestType}</span>
                           <span>{l.tenureMonths} mo</span>
-                          <span>Start: {l.startDate}</span>
-                          <span>Due: {l.dueDate}</span>
+                          <span>Start: {formatDate(l.startDate)}</span>
+                          <span>Due: {formatDate(l.dueDate)}</span>
                           {l.notes && <span>· {l.notes}</span>}
                         </div>
                       </CardContent>
@@ -553,7 +607,7 @@ export default function Customers() {
                           </div>
                         </div>
                         <div className="flex gap-3 text-[11px] text-muted-foreground">
-                          <span>{p.purchaseDate}</span>
+                          <span>{formatDate(p.purchaseDate)}</span>
                           <span>{p.paymentMode}</span>
                           {p.notes && <span>· {p.notes}</span>}
                         </div>
