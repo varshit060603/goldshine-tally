@@ -47,7 +47,10 @@ async function request<T>(path: string, opts: RequestOpts = {}): Promise<T> {
     if (s) url += `?${s}`;
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    // Skip ngrok's HTML browser-warning page for free-tier tunnels
+    "ngrok-skip-browser-warning": "true",
+  };
   let bodyInit: BodyInit | undefined;
 
   if (form) {
@@ -167,6 +170,146 @@ export function toUiGoldRate(r: GoldRateOut): UiGoldRate {
     rate18kPerGram: r.gold_18k,
     silverRatePerGram: r.silver,
   };
+}
+
+// Loans
+export interface UiLoan {
+  id: string;
+  customerId: string;
+  customerName?: string;
+  collateralMetal: "gold" | "silver";
+  collateralPurity: string;
+  collateralWeightGrams: number;
+  collateralValue: number;
+  loanAmount: number;
+  interestRatePercent: number;
+  interestType: string;
+  tenureMonths: number;
+  startDate: string;
+  dueDate: string;
+  status: "active" | "closed" | "overdue";
+  notes: string;
+  totalPaid: number;
+  ratePerGram?: number;
+}
+
+export function toUiLoan(l: any): UiLoan {
+  return {
+    id: l.id,
+    customerId: l.customer_id,
+    customerName: l.customer_name || l.customer?.full_name,
+    collateralMetal: l.metal,
+    collateralPurity: l.purity,
+    collateralWeightGrams: l.weight_grams,
+    collateralValue:
+      l.collateral_value ??
+      (Number(l.rate_per_gram || 0) * Number(l.weight_grams || 0)),
+    loanAmount: l.loan_amount,
+    interestRatePercent: l.interest_rate,
+    interestType: l.interest_type || "flat",
+    tenureMonths: l.tenure_months,
+    startDate: l.start_date,
+    dueDate: l.due_date,
+    status: l.status || "active",
+    notes: l.notes || "",
+    totalPaid: l.total_paid ?? 0,
+    ratePerGram: l.rate_per_gram,
+  };
+}
+
+// Purchases
+export interface UiPurchase {
+  id: string;
+  customerId: string;
+  customerName?: string;
+  itemType: string;
+  metalType: "gold" | "silver";
+  purity: string;
+  weightGrams: number;
+  ratePerGram: number;
+  makingCharges: number;
+  totalAmount: number;
+  paymentMode: string;
+  purchaseDate: string;
+  notes: string;
+  paidAmount: number;
+}
+
+export function toUiPurchase(p: any): UiPurchase {
+  const total =
+    p.total_amount ??
+    Number(p.rate_per_gram || 0) * Number(p.weight_grams || 0) +
+      Number(p.making_charges || 0);
+  return {
+    id: p.id,
+    customerId: p.customer_id,
+    customerName: p.customer_name || p.customer?.full_name,
+    itemType: p.item_type,
+    metalType: p.metal,
+    purity: p.purity,
+    weightGrams: p.weight_grams,
+    ratePerGram: p.rate_per_gram,
+    makingCharges: p.making_charges ?? 0,
+    totalAmount: total,
+    paymentMode: p.payment_mode || "cash",
+    purchaseDate: p.purchase_date,
+    notes: p.notes || "",
+    paidAmount: p.paid_amount ?? 0,
+  };
+}
+
+// Loan payments
+export interface UiLoanPayment {
+  id: string;
+  loanId: string;
+  paymentDate: string;
+  principalPaid: number;
+  interestPaid: number;
+  totalPaid: number;
+  paymentMode: string;
+  notes: string;
+}
+
+export function toUiLoanPayment(p: any): UiLoanPayment {
+  return {
+    id: p.id,
+    loanId: p.loan_id,
+    paymentDate: p.payment_date,
+    principalPaid: p.principal_component ?? p.principal_paid ?? 0,
+    interestPaid: p.interest_component ?? p.interest_paid ?? 0,
+    totalPaid: p.amount ?? p.total_paid ?? 0,
+    paymentMode: p.payment_mode || "cash",
+    notes: p.notes || "",
+  };
+}
+
+// Purchase payments
+export interface UiPurchasePayment {
+  id: string;
+  purchaseId: string;
+  paymentDate: string;
+  amountPaid: number;
+  paymentMode: string;
+  notes: string;
+}
+
+export function toUiPurchasePayment(p: any): UiPurchasePayment {
+  return {
+    id: p.id,
+    purchaseId: p.purchase_id,
+    paymentDate: p.payment_date,
+    amountPaid: p.amount ?? p.amount_paid ?? 0,
+    paymentMode: p.payment_mode || "cash",
+    notes: p.notes || "",
+  };
+}
+
+export function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount || 0);
 }
 
 // ---------- Endpoint methods ----------

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/data/dummy";
+import { formatCurrency } from "@/lib/api";
 import { api, toUiGoldRate, type UiGoldRate } from "@/lib/api";
 import { Users, IndianRupee, TrendingUp, TrendingDown, Scale, ArrowLeftRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
