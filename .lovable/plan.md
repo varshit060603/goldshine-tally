@@ -1,70 +1,64 @@
+
 ## Goal
-Create a new `FEATURES.md` at the repository root that documents every feature currently in the DhanMitra pawnshop app, with clear explanations for each.
 
-## File to create
-- `FEATURES.md`
+Replace the current mock/dummy data layer with real calls to your FastAPI backend (JWT auth, snake_case models, async fetching) while keeping the existing UI intact.
 
-## Structure of the document
+## What needs to change
 
-### 1. Overview
-One short paragraph: DhanMitra is a pawnshop management app for Indian gold/silver shops, covering customers, gold rates, loans against collateral, outright metal purchases, payments, and business analytics.
+The frontend today:
+- Reads all data synchronously from `src/data/dummy.ts` (customers, loans, purchases, rates)
+- Uses a mock `login()` in `src/lib/auth.ts` that just writes a fake user to localStorage
+- Uses camelCase fields (`fullName`, `loanAmount`, `rate22kPerGram`) that don't match your API (`full_name`, `loan_amount`, `gold_22k`)
 
-### 2. Landing & Marketing
-- **Landing page (`/`)** — Hero, feature highlights, mock dashboard preview, scroll-reveal animations, sticky glassmorphism header, animated background blobs, shimmer CTA buttons, gradient headings.
-- **Fluid responsive scaling** — Global `clamp()` root font-size so the whole app adapts smoothly across 12" / 14" / 16" laptops.
+Your FastAPI provides:
+- `/auth/signup`, `/auth/login` (returns JWT), `/auth/me`
+- `/customers`, `/customers/{id}`, `/customers/{id}/transactions`
+- `/gold-rates`, `/gold-rates/latest`, `/gold-rates/trend`
+- `/loans`, `/loans/{id}/payments`
+- `/purchases`, `/purchases/{id}/payments`
+- `/transactions`, `/dashboard`, `/inventory`, `/operations`
 
-### 3. Authentication (mock/demo)
-- **Signup (`/signup`)** — Create a demo account, stored client-side.
-- **Login (`/login`)** — Mock login against locally stored credentials.
-- **Protected routes** — `ProtectedRoute` guards all app pages and redirects unauthenticated users to login.
-- **Logout** from the sidebar.
+## Plan
 
-### 4. Dashboard (`/`, authenticated)
-- **Today's rates card** — Gold 24K/22K/18K and Silver per gram for the latest recorded date.
-- **KPI stat cards** — Total customers, active loans (with overdue count), loans outstanding vs disbursed, purchase revenue vs due, gold/silver holdings from active loans, this-month purchases and loans.
-- **30-day rate trend chart** — Line chart of 22K, 24K, and silver per-gram rates (Recharts).
-- **Recent transactions feed** — Latest loans and purchases merged and sorted, with customer, date, amount, and status badge; click routes to Transactions.
+### 1. Foundation (once)
+- Add `VITE_API_BASE_URL` support (default `http://localhost:8000`) in `.env` + `src/vite-env.d.ts`.
+- Create `src/lib/api.ts`: typed `fetch` wrapper that attaches `Authorization: Bearer <token>`, throws on non-2xx, plus typed methods for every endpoint (matching your Pydantic models).
+- Rewrite `src/lib/auth.ts`: token + user stored in localStorage, real `login()`, `signup()`, `logout()`, `getToken()`, `getUser()`, `isAuthed()`.
+- Update `ProtectedRoute` to also revalidate via `/auth/me` on mount (optional).
 
-### 5. Customers (`/customers`)
-- List, search, add, edit, and delete customers.
-- Stores full name, contact, ID proof, address, and links to their loans/purchases.
+### 2. Auth pages
+- `Login.tsx`: submit → `POST /auth/login` (OAuth2 form) → store token → redirect.
+- `Signup.tsx`: submit → `POST /auth/signup` with `shop_name`, `owner_name`, `email`, `phone`, `password` (needs a phone + shop-name field added to the form since your model requires them).
 
-### 6. Gold & Silver Rates (`/gold-rates`)
-- Daily rate entries for 24K, 22K, 18K gold, and silver (per gram).
-- Add today's rate, edit or delete past entries; latest rate powers the dashboard and new-loan/new-purchase valuation.
+### 3. Data pages (rewrite to use `useEffect` + API)
+- **Dashboard**: `GET /dashboard` for KPIs, `GET /gold-rates/trend` for chart, `GET /gold-rates/latest` for today's rates.
+- **Customers**: `GET /customers` list + search; `GET /customers/{id}/transactions` for profile view; `POST /customers` for add.
+- **GoldRates**: `GET /gold-rates` list, `POST /gold-rates` create, `PUT/DELETE` for edit.
+- **NewLoan**: `POST /loans` (with customer picker via `/customers`).
+- **NewPurchase**: `POST /purchases`.
+- **Transactions**: `GET /transactions`.
+- **Inventory**: `GET /inventory`.
+- **Operations**: `GET /operations`.
+- Loan/Purchase payment dialogs in Customers page: `POST /loans/{id}/payments`, `POST /purchases/{id}/payments`.
 
-### 7. Loans against collateral (`/new-loan`, `/transactions`)
-- **Create a loan** — Pick customer, metal (gold/silver), purity (18K/22K/24K/925), weight, auto-computed collateral value from the day's rate, loan amount, interest rate, monthly interest type, tenure in months, start date, due date, notes.
-- **Loan status** — active, closed, overdue.
-- **Loan payments** — Record principal + interest split, payment mode, date; auto-updates `totalPaid` and auto-closes the loan when fully paid; deleting a payment reverts status.
-- **List & filter** loans by customer or status.
+### 4. Field-name adapters
+Rather than rewriting every UI reference, add a thin mapper in `src/lib/api.ts` that converts API responses (`full_name`, `loan_amount`, `gold_22k`) into the camelCase shape the UI already expects (`fullName`, `loanAmount`, `rate22kPerGram`). This keeps JSX changes minimal.
 
-### 8. Purchases (outright buying of metal) (`/new-purchase`, `/transactions`)
-- **Create a purchase** — Customer, item type, metal, purity, weight, rate/gram, making charges, total amount, payment mode, date, notes.
-- **Purchase payments** — Partial payments tracked against `paidAmount`; delete reverts the balance.
-- **List & filter** purchases by customer.
+### 5. Cleanup
+- Delete `src/data/dummy.ts` once all pages are migrated (or keep as fallback types).
+- Add a small loading + error UI pattern (skeleton + toast on error).
 
-### 9. Transactions (`/transactions`)
-- Unified view of loans and purchases with status badges, amounts, and quick navigation into each record.
+## Technical notes
 
-### 10. Inventory (`/inventory`)
-- Aggregated view of gold and silver holdings currently held as collateral from active loans (grams by metal).
+- FastAPI's `OAuth2PasswordRequestForm` expects `application/x-www-form-urlencoded` with `username` + `password` fields — the login call must use `URLSearchParams`, not JSON.
+- CORS: your FastAPI needs to allow `http://localhost:8080` (Vite) and your published preview origin. If it doesn't yet, I'll flag it — but I can't change server code from here unless you want me to.
+- The old Express server under `server/` becomes unused; I'll leave it in place unless you want it deleted.
+- Dates: your Pydantic models use `date`/`datetime` — I'll send ISO `YYYY-MM-DD` strings.
 
-### 11. Operations (`/operations`)
-- Operational overview page combining outstanding dues, overdue loans, and daily activity for staff.
+## Question before I start
 
-### 12. Design system
-- Warm gold palette (primary `hsl(38 70% 45%)`), dark sidebar (`hsl(30 12% 12%)`), DM Serif Display headings + DM Sans body, INR currency formatting, semantic tokens in `index.css`.
-- Reusable UI: `StatCard`, shadcn cards/badges/buttons, `AppSidebar` + `AppLayout` shell.
+This is a lot of files to touch (auth + 8 pages). Do you want me to:
+- **(A)** Do the full migration in one pass (foundation + all pages), or
+- **(B)** Ship the foundation + auth + Dashboard first so you can point the app at your running FastAPI and verify it works, then I migrate the remaining pages in a second pass?
 
-### 13. Backend API (Express + MongoDB, `server/`)
-- REST routes: `/auth`, `/customers`, `/gold-rates`, `/loans` (+ `/loans/:id/payments`), `/purchases` (+ `/purchases/:id/payments`), `/dashboard` aggregate.
-- Mongoose models: `User`, `Customer`, `GoldRate`, `Loan`, `LoanPayment`, `Purchase`, `PurchasePayment`.
-- Zod request validation, centralized error middleware, JWT auth middleware, seed script.
-
-### 14. Cross-cutting UX
-- Client-side scroll reveal (`use-reveal`), toast notifications (`use-toast`), mobile detection (`use-mobile`), 404 page, keyboard-friendly forms.
-
-## Notes
-- Document-only change; no source files modified.
-- Length target: ~200–300 lines of readable markdown with H2/H3 headings and bullet lists.
+I'd recommend **B** so we catch any CORS/URL/shape issues early on a small surface before rewriting every page.

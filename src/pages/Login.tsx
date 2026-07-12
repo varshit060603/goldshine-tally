@@ -12,18 +12,26 @@ export default function Login() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || "/dashboard";
 
-  const [email, setEmail] = useState("ravi@dhanmitra.in");
-  const [password, setPassword] = useState("demo1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       toast.error("Please enter email and password");
       return;
     }
-    login(email);
-    toast.success("Welcome back!");
-    navigate(from, { replace: true });
+    setLoading(true);
+    try {
+      await login(email, password);
+      toast.success("Welcome back!");
+      navigate(from, { replace: true });
+    } catch (err: any) {
+      toast.error(err?.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -37,13 +45,14 @@ export default function Login() {
           <Label htmlFor="password">Password</Label>
           <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <Button type="submit" className="w-full">Log in</Button>
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? "Logging in..." : "Log in"}
+        </Button>
       </form>
       <p className="mt-6 text-sm text-center text-muted-foreground">
         New here?{" "}
         <Link to="/signup" className="text-primary font-medium hover:underline">Create an account</Link>
       </p>
-      <p className="mt-2 text-xs text-center text-muted-foreground">Demo mode — any email/password works.</p>
     </AuthShell>
   );
 }
