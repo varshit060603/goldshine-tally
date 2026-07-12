@@ -28,9 +28,13 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = getUser();
-  const initials = user?.name
-    ? user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()
-    : "RK";
+  const displayName = user?.owner_name || "Ravi Kumar";
+  const initials = displayName
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   const handleLogout = () => {
     logout();
@@ -83,8 +87,8 @@ export function AppSidebar() {
             </div>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-sidebar-foreground truncate">{user?.name || "Ravi Kumar"}</p>
-                <p className="text-[10px] text-sidebar-foreground/60 truncate">Owner · Coimbatore</p>
+                <p className="text-xs font-medium text-sidebar-foreground truncate">{displayName}</p>
+                <p className="text-[10px] text-sidebar-foreground/60 truncate">{user?.shop_name || "Owner · Coimbatore"}</p>
               </div>
             )}
             {!collapsed && (
