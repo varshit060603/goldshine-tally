@@ -1,0 +1,318 @@
+// Typed client for the FastAPI backend.
+// Base URL comes from VITE_API_BASE_URL (defaults to http://localhost:8000).
+// Auth: JWT bearer token stored in localStorage under "dm_token".
+
+const TOKEN_KEY = "dm_token";
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+export class ApiError extends Error {
+  status: number;
+  data: unknown;
+  constructor(status: number, message: string, data?: unknown) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+type RequestOpts = {
+  method?: string;
+  body?: unknown;
+  form?: URLSearchParams;
+  query?: Record<string, string | number | undefined>;
+  auth?: boolean; // default true
+};
+
+async function request<T>(path: string, opts: RequestOpts = {}): Promise<T> {
+  const { method = "GET", body, form, query, auth = true } = opts;
+
+  let url = `${API_BASE_URL}${path}`;
+  if (query) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+    }
+    const s = qs.toString();
+    if (s) url += `?${s}`;
+  }
+
+  const headers: Record<string, string> = {};
+  let bodyInit: BodyInit | undefined;
+
+  if (form) {
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+    bodyInit = form.toString();
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    bodyInit = JSON.stringify(body);
+  }
+
+  if (auth) {
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(url, { method, headers, body: bodyInit });
+
+  let data: unknown = null;
+  const text = await res.text();
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = text; }
+  }
+
+  if (!res.ok) {
+    const msg =
+      (data && typeof data === "object" && "detail" in (data as any) && String((data as any).detail)) ||
+      (typeof data === "string" && data) ||
+      `Request failed (${res.status})`;
+    throw new ApiError(res.status, msg, data);
+  }
+
+  return data as T;
+}
+
+// ---------- Types (mirror FastAPI models) ----------
+
+export type Metal = "gold" | "silver";
+export type Purity = "24k" | "22k" | "18k" | "925";
+export type LoanStatus = "active" | "closed" | "overdue";
+export type PaymentMode = "cash" | "upi" | "bank_transfer" | "card";
+
+export interface UserOut {
+  id: string;
+  shop_name: string;
+  owner_name: string;
+  email: string;
+  phone: string;
+  created_at: string;
+}
+
+export interface Token {
+  access_token: string;
+  token_type: string;
+  user: UserOut;
+}
+
+export interface CustomerOut {
+  id: string;
+  full_name: string;
+  phone: string;
+  aadhar_number?: string | null;
+  address?: string | null;
+  id_proof_type?: string | null;
+  id_proof_number?: string | null;
+  photo_url?: string | null;
+  id_photo_url?: string | null;
+  created_at: string;
+}
+
+export interface GoldRateOut {
+  id: string;
+  rate_date: string;
+  gold_24k: number;
+  gold_22k: number;
+  gold_18k: number;
+  silver: number;
+  created_at: string;
+}
+
+// ---------- Adapters: snake_case -> UI camelCase ----------
+
+export interface UiCustomer {
+  id: string;
+  fullName: string;
+  phone: string;
+  aadhaarNumber: string;
+  address: string;
+  createdAt: string;
+}
+
+export interface UiGoldRate {
+  id: string;
+  rateDate: string;
+  rate22kPerGram: number;
+  rate24kPerGram: number;
+  rate18kPerGram: number;
+  silverRatePerGram: number;
+}
+
+export function toUiCustomer(c: CustomerOut): UiCustomer {
+  return {
+    id: c.id,
+    fullName: c.full_name,
+    phone: c.phone,
+    aadhaarNumber: c.aadhar_number || "",
+    address: c.address || "",
+    createdAt: c.created_at,
+  };
+}
+
+export function toUiGoldRate(r: GoldRateOut): UiGoldRate {
+  return {
+    id: r.id,
+    rateDate: r.rate_date,
+    rate22kPerGram: r.gold_22k,
+    rate24kPerGram: r.gold_24k,
+    rate18kPerGram: r.gold_18k,
+    silverRatePerGram: r.silver,
+  };
+}
+
+// ---------- Endpoint methods ----------
+
+export const api = {
+  // Auth
+  async signup(payload: {
+    shop_name: string;
+    owner_name: string;
+    email: string;
+    phone: string;
+    password: string;
+  }): Promise<Token> {
+    return request<Token>("/auth/signup", { method: "POST", body: payload, auth: false });
+  },
+
+  async login(email: string, password: string): Promise<Token> {
+    const form = new URLSearchParams();
+    form.set("username", email);
+    form.set("password", password);
+    return request<Token>("/auth/login", { method: "POST", form, auth: false });
+  },
+
+  async me(): Promise<UserOut> {
+    return request<UserOut>("/auth/me");
+  },
+
+  // Customers
+  async listCustomers(): Promise<CustomerOut[]> {
+    return request<CustomerOut[]>("/customers");
+  },
+  async getCustomer(id: string): Promise<CustomerOut> {
+    return request<CustomerOut>(`/customers/${id}`);
+  },
+  async createCustomer(payload: {
+    full_name: string;
+    phone: string;
+    aadhar_number?: string;
+    address?: string;
+    id_proof_type?: string;
+    id_proof_number?: string;
+  }): Promise<CustomerOut> {
+    return request<CustomerOut>("/customers", { method: "POST", body: payload });
+  },
+  async updateCustomer(id: string, payload: Partial<CustomerOut>): Promise<CustomerOut> {
+    return request<CustomerOut>(`/customers/${id}`, { method: "PUT", body: payload });
+  },
+  async deleteCustomer(id: string): Promise<void> {
+    await request(`/customers/${id}`, { method: "DELETE" });
+  },
+  async customerTransactions(id: string): Promise<any> {
+    return request(`/customers/${id}/transactions`);
+  },
+
+  // Gold rates
+  async listRates(): Promise<GoldRateOut[]> {
+    return request<GoldRateOut[]>("/gold-rates");
+  },
+  async latestRate(): Promise<GoldRateOut> {
+    return request<GoldRateOut>("/gold-rates/latest");
+  },
+  async rateTrend(days = 30): Promise<any> {
+    return request(`/gold-rates/trend`, { query: { days } });
+  },
+  async addRate(payload: {
+    rate_date: string;
+    gold_24k: number;
+    gold_22k: number;
+    gold_18k: number;
+    silver: number;
+  }): Promise<GoldRateOut> {
+    return request<GoldRateOut>("/gold-rates", { method: "POST", body: payload });
+  },
+  async updateRate(id: string, payload: Partial<GoldRateOut>): Promise<GoldRateOut> {
+    return request<GoldRateOut>(`/gold-rates/${id}`, { method: "PUT", body: payload });
+  },
+  async deleteRate(id: string): Promise<void> {
+    await request(`/gold-rates/${id}`, { method: "DELETE" });
+  },
+
+  // Loans
+  async listLoans(params?: { customer_id?: string; status?: string }): Promise<any[]> {
+    return request<any[]>("/loans", { query: params });
+  },
+  async getLoan(id: string): Promise<any> {
+    return request(`/loans/${id}`);
+  },
+  async createLoan(payload: Record<string, unknown>): Promise<any> {
+    return request("/loans", { method: "POST", body: payload });
+  },
+  async updateLoan(id: string, payload: Record<string, unknown>): Promise<any> {
+    return request(`/loans/${id}`, { method: "PUT", body: payload });
+  },
+  async deleteLoan(id: string): Promise<void> {
+    await request(`/loans/${id}`, { method: "DELETE" });
+  },
+  async listLoanPayments(id: string): Promise<any[]> {
+    return request<any[]>(`/loans/${id}/payments`);
+  },
+  async addLoanPayment(id: string, payload: Record<string, unknown>): Promise<any> {
+    return request(`/loans/${id}/payments`, { method: "POST", body: payload });
+  },
+  async deleteLoanPayment(loanId: string, paymentId: string): Promise<void> {
+    await request(`/loans/${loanId}/payments/${paymentId}`, { method: "DELETE" });
+  },
+
+  // Purchases
+  async listPurchases(params?: { customer_id?: string }): Promise<any[]> {
+    return request<any[]>("/purchases", { query: params });
+  },
+  async getPurchase(id: string): Promise<any> {
+    return request(`/purchases/${id}`);
+  },
+  async createPurchase(payload: Record<string, unknown>): Promise<any> {
+    return request("/purchases", { method: "POST", body: payload });
+  },
+  async updatePurchase(id: string, payload: Record<string, unknown>): Promise<any> {
+    return request(`/purchases/${id}`, { method: "PUT", body: payload });
+  },
+  async deletePurchase(id: string): Promise<void> {
+    await request(`/purchases/${id}`, { method: "DELETE" });
+  },
+  async listPurchasePayments(id: string): Promise<any[]> {
+    return request<any[]>(`/purchases/${id}/payments`);
+  },
+  async addPurchasePayment(id: string, payload: Record<string, unknown>): Promise<any> {
+    return request(`/purchases/${id}/payments`, { method: "POST", body: payload });
+  },
+  async deletePurchasePayment(purchaseId: string, paymentId: string): Promise<void> {
+    await request(`/purchases/${purchaseId}/payments/${paymentId}`, { method: "DELETE" });
+  },
+
+  // Transactions / Dashboard / Inventory / Operations
+  async listTransactions(params?: Record<string, string | number | undefined>): Promise<any> {
+    return request("/transactions", { query: params });
+  },
+  async getTransaction(type: "loan" | "purchase", id: string): Promise<any> {
+    return request(`/transactions/${type}/${id}`);
+  },
+  async getDashboard(): Promise<any> {
+    return request("/dashboard");
+  },
+  async getInventory(params?: Record<string, string | undefined>): Promise<any> {
+    return request("/inventory", { query: params });
+  },
+  async getOperations(): Promise<any> {
+    return request("/operations");
+  },
+};
