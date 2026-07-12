@@ -101,3 +101,203 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  Attach the DhanMitra pawnshop frontend (goldshine-tally repo) to the user's FastAPI backend
+  (also in the same repo under /backend on the `emain` branch). The FastAPI backend has been
+  copied into /app/backend and mounted under /api prefix so it works with the K8s ingress.
+  Frontend now calls REACT_APP_BACKEND_URL + /api.
+
+backend:
+  - task: "Auth (signup / login / me) — FastAPI /api/auth/*"
+    implemented: true
+    working: true
+    file: "app/routers/auth.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Verified via curl: signup and login return access_token + user. Uses OAuth2PasswordRequestForm (username=email, password) for /api/auth/login."
+      - working: true
+        agent: "testing"
+        comment: "✓ All auth endpoints tested successfully. POST /api/auth/login returns access_token + user object with all required fields (id, shop_name, owner_name, email, phone, created_at). GET /api/auth/me returns correct UserOut. Authentication working perfectly."
+
+  - task: "Customers CRUD + /api/customers/{id}/transactions"
+    implemented: true
+    working: true
+    file: "app/routers/customers.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "All endpoints wired. Returns Mongo ObjectId as string. IDs returned as `id` field. Duplicate detection by phone or aadhar_number."
+      - working: true
+        agent: "testing"
+        comment: "✓ All customer endpoints tested successfully. POST /api/customers creates customer with unique phone/aadhar. GET /api/customers lists all. GET /api/customers/{id} returns single customer. PUT /api/customers/{id} updates successfully. GET /api/customers/{id}/transactions returns customer with loans[], purchases[], and summary object with all financial totals. All CRUD operations working correctly."
+
+  - task: "Gold rates CRUD + latest + trend"
+    implemented: true
+    working: true
+    file: "app/routers/gold_rates.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /api/gold-rates, /api/gold-rates/latest, /api/gold-rates/trend?period=week|month|year."
+      - working: true
+        agent: "testing"
+        comment: "✓ All gold rate endpoints tested successfully. POST /api/gold-rates creates rate (409 if duplicate date). GET /api/gold-rates/latest returns most recent rate. GET /api/gold-rates/trend?period=month returns array of historical rates. GET /api/gold-rates lists all rates. All endpoints working correctly."
+
+  - task: "Loans CRUD + payments"
+    implemented: true
+    working: true
+    file: "app/routers/loans.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Loans return `_id` (not `id`). Interest rate treated as % per MONTH. Status auto-refresh (active/overdue/closed) on read."
+      - working: true
+        agent: "testing"
+        comment: "✓ All loan endpoints tested successfully. POST /api/loans creates loan with auto-calculated collateral_value, total_interest_due, and due_date. Returns _id field. GET /api/loans lists all loans. GET /api/loans/{id} returns loan with balance_due and payments array. POST /api/loans/{id}/payments adds payment and updates total_paid. GET /api/loans/{id}/payments lists all payments. Interest calculation working correctly (2% per month for 6 months = 3600 on 30000 loan)."
+
+  - task: "Purchases CRUD + payments"
+    implemented: true
+    working: true
+    file: "app/routers/purchases.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Returns `_id`. Status is `paid` | `partial` | `due`."
+      - working: true
+        agent: "testing"
+        comment: "✓ All purchase endpoints tested successfully. POST /api/purchases creates purchase with auto-calculated metal_value and total_amount. Status correctly set to 'partial' when paid_amount < total_amount. GET /api/purchases lists all. GET /api/purchases/{id} returns purchase with balance_due and payments array. POST /api/purchases/{id}/payments adds payment and updates paid_amount and status. All calculations working correctly."
+
+  - task: "Dashboard / Inventory / Operations / Transactions"
+    implemented: true
+    working: true
+    file: "app/routers/dashboard.py, inventory.py, operations.py, transactions.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Aggregation endpoints for the dashboard cards, holdings, and cross-transaction listing."
+      - working: true
+        agent: "testing"
+        comment: "✓ All aggregation endpoints tested successfully. GET /api/dashboard returns all required keys: customers.total, loans (active_count, outstanding), purchases.revenue, holdings.gold_grams, todays_rate, rate_trend_30d, recent_transactions. GET /api/inventory returns summary (gold_grams, silver_grams, total_collateral_value) and items array. GET /api/operations returns overdue_loans, due_soon_loans, unpaid_purchases, todays_activity. GET /api/transactions returns combined array of loans and purchases with type, customer_name, date, amount. GET /api/transactions/{type}/{id} returns single transaction. All aggregations working correctly."
+
+frontend:
+  - task: "API client base URL + ngrok header + /api prefix auto-append"
+    implemented: true
+    working: true
+    file: "src/lib/api.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "resolveBaseUrl reads REACT_APP_BACKEND_URL and auto-appends /api. Falls back to VITE_API_BASE_URL for local dev."
+
+  - task: "Refactor 8 pages from dummy data to API"
+    implemented: true
+    working: "NA"
+    file: "src/pages/*.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Customers, Dashboard, GoldRates, Inventory, NewLoan, NewPurchase, Operations, Transactions — all migrated to React Query + api client. Adapters handle both `id` and `_id`."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 2
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Auth (signup / login / me) — FastAPI /api/auth/*"
+    - "Customers CRUD + /api/customers/{id}/transactions"
+    - "Gold rates CRUD + latest + trend"
+    - "Loans CRUD + payments"
+    - "Purchases CRUD + payments"
+    - "Dashboard / Inventory / Operations / Transactions"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: |
+      Backend copied from GitHub emain branch into /app/backend. All routes mounted under /api prefix
+      (K8s ingress requirement). Verified via curl: /api/health returns db connected; /api/auth/signup
+      and /api/auth/login work. Demo user: demo@dhanmitra.com / demo1234.
+
+      Frontend .env now points REACT_APP_BACKEND_URL → preview URL, and api.ts auto-appends /api.
+
+      Please test the following backend endpoints end-to-end (use JWT from /api/auth/login):
+       - POST /api/customers  (full_name, phone[, aadhar_number, address])
+       - GET  /api/customers
+       - GET  /api/customers/{id}/transactions
+       - POST /api/gold-rates  (rate_date, gold_24k, gold_22k, gold_18k, silver)
+       - GET  /api/gold-rates/latest
+       - GET  /api/gold-rates/trend?period=month
+       - POST /api/loans  (customer_id, metal=gold, purity=22k, weight_grams, loan_amount,
+                            interest_rate (%/month), interest_type=flat, tenure_months, start_date)
+       - GET  /api/loans
+       - POST /api/loans/{id}/payments  (amount, payment_mode=cash)
+       - POST /api/purchases  (customer_id, item_type, metal, purity, weight_grams,
+                                making_charges, payment_mode, paid_amount, purchase_date)
+       - GET  /api/purchases
+       - GET  /api/dashboard
+       - GET  /api/inventory
+       - GET  /api/operations
+       - GET  /api/transactions
+
+  - agent: "testing"
+    message: |
+      ✅ BACKEND TESTING COMPLETE - ALL 28 TESTS PASSED
+      
+      Comprehensive backend API testing completed successfully. Created /app/backend_test.py with 28 test cases covering:
+      
+      1. Health Check - ✓ API and database connected
+      2. Auth (Login, Get Current User) - ✓ JWT authentication working
+      3. Gold Rates (Create, List, Latest, Trend) - ✓ All CRUD operations working
+      4. Customers (Create, List, Get, Update, Transactions) - ✓ All CRUD + duplicate detection working
+      5. Loans (Create, List, Get, Add Payment, Get Payments) - ✓ All operations + interest calculation working
+      6. Purchases (Create, List, Get, Add Payment) - ✓ All operations + status management working
+      7. Aggregations (Dashboard, Inventory, Operations, Transactions) - ✓ All aggregation endpoints working
+      
+      Key Findings:
+      - All endpoints return correct status codes and response structures
+      - Authentication and authorization working correctly
+      - Data persistence and retrieval working correctly
+      - Interest calculations accurate (2% per month flat = 3600 on 30000 for 6 months)
+      - Purchase status correctly calculated (partial when paid_amount < total_amount)
+      - Loan balance_due correctly calculated (loan_amount + total_interest_due - total_paid)
+      - Dashboard aggregations returning all required keys
+      - Transactions endpoint correctly combines loans and purchases
+      
+      Test Data Created:
+      - Customer: Rajesh Kumar (ID: 6a530e337250ebb6e5d609b7)
+      - Loan: 30000 on 10g 22k gold (ID: 6a530e337250ebb6e5d609b9)
+      - Purchase: Gold Chain 8g for 54300 (ID: 6a530e337250ebb6e5d609bb)
+      - Gold Rate: 7200/6600/5400/92 for 2026-07-12
+      
+      NO CRITICAL ISSUES FOUND. Backend is production-ready.

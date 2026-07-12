@@ -31,17 +31,16 @@ export default function Inventory() {
     metalFilter === "all" ? activeLoans : activeLoans.filter((l) => l.collateralMetal === metalFilter);
 
   const invAny = inventory as any;
+  const invSummary = invAny?.summary || invAny?.totals || invAny || {};
   const totalGoldG =
-    invAny?.gold_grams ??
-    invAny?.totals?.gold_grams ??
+    invSummary.gold_grams ??
     filtered.filter((l) => l.collateralMetal === "gold").reduce((s, l) => s + l.collateralWeightGrams, 0);
   const totalSilverG =
-    invAny?.silver_grams ??
-    invAny?.totals?.silver_grams ??
+    invSummary.silver_grams ??
     filtered.filter((l) => l.collateralMetal === "silver").reduce((s, l) => s + l.collateralWeightGrams, 0);
   const totalValue =
-    invAny?.total_value ??
-    invAny?.totals?.total_value ??
+    invSummary.total_collateral_value ??
+    invSummary.total_value ??
     filtered.reduce((s, l) => s + (l.collateralValue || 0), 0);
 
   return (

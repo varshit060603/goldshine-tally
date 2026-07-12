@@ -95,7 +95,7 @@ export default function Operations() {
       1,
       Math.round((now.getTime() - new Date(l.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))
     );
-    const accruedInterest = Math.round(((l.loanAmount * l.interestRatePercent) / 100 / 12) * monthsElapsed);
+    const accruedInterest = Math.round(((l.loanAmount * l.interestRatePercent) / 100) * monthsElapsed);
     const totalDue = l.loanAmount + accruedInterest - l.totalPaid;
     const safety = ltv < 60 ? "safe" : ltv < 75 ? "moderate" : "risky";
     return { l, todayR, pledgeR, currentValue, ltv, accruedInterest, totalDue, safety };

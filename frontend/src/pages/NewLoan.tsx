@@ -31,7 +31,7 @@ export default function NewLoan() {
   const [weight, setWeight] = useState("");
   const [ratePerGramInput, setRatePerGramInput] = useState("");
   const [loanAmount, setLoanAmount] = useState("");
-  const [interestRate, setInterestRate] = useState("12");
+  const [interestRate, setInterestRate] = useState("2");
   const [tenure, setTenure] = useState("6");
   const [interestType, setInterestType] = useState<"flat" | "reducing">("flat");
   const [notes, setNotes] = useState("");
@@ -72,7 +72,7 @@ export default function NewLoan() {
   const rate = parseFloat(interestRate) || 0;
   const months = parseInt(tenure) || 0;
   const ltv = collateralValue > 0 ? Math.round((loan / collateralValue) * 100) : 0;
-  const monthlyInterest = Math.round((loan * rate) / 100 / 12);
+  const monthlyInterest = Math.round((loan * rate) / 100);
   const totalInterest = monthlyInterest * months;
   const totalRepayable = loan + totalInterest;
   const emi = months > 0 ? Math.round(totalRepayable / months) : 0;
@@ -296,10 +296,10 @@ export default function NewLoan() {
                   />
                 </div>
                 <div>
-                  <Label>Interest Rate (% p.a.)</Label>
+                  <Label>Interest Rate (% per month)</Label>
                   <Input
                     type="number"
-                    placeholder="12"
+                    placeholder="2"
                     value={interestRate}
                     onChange={(e) => setInterestRate(e.target.value)}
                   />
@@ -375,7 +375,7 @@ export default function NewLoan() {
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Interest</span>
                   <span className="font-medium">
-                    {interestRate}% p.a. ({interestType})
+                    {interestRate}% / month ({interestType})
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">

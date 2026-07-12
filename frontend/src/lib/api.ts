@@ -1,11 +1,22 @@
 // Typed client for the FastAPI backend.
-// Base URL comes from VITE_API_BASE_URL (defaults to http://localhost:8000).
+// Base URL is REACT_APP_BACKEND_URL + /api (Kubernetes ingress routes /api/* → backend).
+// Falls back to VITE_API_BASE_URL for backwards compatibility with local dev.
 // Auth: JWT bearer token stored in localStorage under "dm_token".
 
 const TOKEN_KEY = "dm_token";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
+function resolveBaseUrl(): string {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const raw =
+    env.REACT_APP_BACKEND_URL ||
+    env.VITE_API_BASE_URL ||
+    "http://localhost:8001";
+  const trimmed = raw.replace(/\/$/, "");
+  // If the URL doesn't already end with /api, append it.
+  return /\/api$/i.test(trimmed) ? trimmed : `${trimmed}/api`;
+}
+
+export const API_BASE_URL = resolveBaseUrl();
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -195,7 +206,7 @@ export interface UiLoan {
 
 export function toUiLoan(l: any): UiLoan {
   return {
-    id: l.id,
+    id: l.id || l._id,
     customerId: l.customer_id,
     customerName: l.customer_name || l.customer?.full_name,
     collateralMetal: l.metal,
@@ -208,8 +219,8 @@ export function toUiLoan(l: any): UiLoan {
     interestRatePercent: l.interest_rate,
     interestType: l.interest_type || "flat",
     tenureMonths: l.tenure_months,
-    startDate: l.start_date,
-    dueDate: l.due_date,
+    startDate: typeof l.start_date === "string" ? l.start_date.slice(0, 10) : l.start_date,
+    dueDate: typeof l.due_date === "string" ? l.due_date.slice(0, 10) : l.due_date,
     status: l.status || "active",
     notes: l.notes || "",
     totalPaid: l.total_paid ?? 0,
@@ -241,7 +252,7 @@ export function toUiPurchase(p: any): UiPurchase {
     Number(p.rate_per_gram || 0) * Number(p.weight_grams || 0) +
       Number(p.making_charges || 0);
   return {
-    id: p.id,
+    id: p.id || p._id,
     customerId: p.customer_id,
     customerName: p.customer_name || p.customer?.full_name,
     itemType: p.item_type,
@@ -252,7 +263,7 @@ export function toUiPurchase(p: any): UiPurchase {
     makingCharges: p.making_charges ?? 0,
     totalAmount: total,
     paymentMode: p.payment_mode || "cash",
-    purchaseDate: p.purchase_date,
+    purchaseDate: typeof p.purchase_date === "string" ? p.purchase_date.slice(0, 10) : p.purchase_date,
     notes: p.notes || "",
     paidAmount: p.paid_amount ?? 0,
   };

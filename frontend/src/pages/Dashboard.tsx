@@ -10,31 +10,28 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 type DashboardData = {
-  counts?: {
-    customers?: number;
-    loans?: number;
-    activeLoans?: number;
-    overdueLoans?: number;
-    active_loans?: number;
-    overdue_loans?: number;
-    purchases?: number;
+  customers?: { total?: number };
+  loans?: {
+    active_count?: number;
+    overdue_count?: number;
+    disbursed?: number;
+    outstanding?: number;
+    this_month_count?: number;
+    total_count?: number;
   };
-  totals?: {
-    loansDisbursed?: number;
-    loansDue?: number;
-    purchaseRevenue?: number;
-    purchaseDue?: number;
-    loans_disbursed?: number;
-    loans_due?: number;
-    purchase_revenue?: number;
-    purchase_due?: number;
+  purchases?: {
+    revenue?: number;
+    due?: number;
+    this_month_count?: number;
+    total_count?: number;
   };
   holdings?: {
-    goldGrams?: number;
-    silverGrams?: number;
     gold_grams?: number;
     silver_grams?: number;
   };
+  transactions?: { total?: number };
+  todays_rate?: any;
+  rate_trend_30d?: TrendPoint[];
   recent_transactions?: Array<{
     id: string;
     type: "loan" | "purchase";
@@ -94,20 +91,23 @@ export default function Dashboard() {
     };
   }, []);
 
-  const counts = dashboard?.counts || {};
-  const totals = dashboard?.totals || {};
-  const holdings = dashboard?.holdings || {};
+  const customersTotal = dashboard?.customers?.total ?? 0;
+  const activeLoans = dashboard?.loans?.active_count ?? 0;
+  const overdueLoans = dashboard?.loans?.overdue_count ?? 0;
+  const loansDisbursed = dashboard?.loans?.disbursed ?? 0;
+  const loansDue = dashboard?.loans?.outstanding ?? 0;
+  const purchaseRevenue = dashboard?.purchases?.revenue ?? 0;
+  const purchaseDue = dashboard?.purchases?.due ?? 0;
+  const goldGrams = dashboard?.holdings?.gold_grams ?? 0;
+  const silverGrams = dashboard?.holdings?.silver_grams ?? 0;
+  const totalLoans = dashboard?.loans?.total_count ?? 0;
+  const totalPurchases = dashboard?.purchases?.total_count ?? 0;
 
-  const activeLoans = counts.activeLoans ?? counts.active_loans ?? 0;
-  const overdueLoans = counts.overdueLoans ?? counts.overdue_loans ?? 0;
-  const loansDisbursed = totals.loansDisbursed ?? totals.loans_disbursed ?? 0;
-  const loansDue = totals.loansDue ?? totals.loans_due ?? 0;
-  const purchaseRevenue = totals.purchaseRevenue ?? totals.purchase_revenue ?? 0;
-  const purchaseDue = totals.purchaseDue ?? totals.purchase_due ?? 0;
-  const goldGrams = holdings.goldGrams ?? holdings.gold_grams ?? 0;
-  const silverGrams = holdings.silverGrams ?? holdings.silver_grams ?? 0;
+  // Prefer trend from dashboard payload; fall back to /gold-rates/trend if fetched separately.
+  const trendPoints: TrendPoint[] =
+    (dashboard?.rate_trend_30d && dashboard.rate_trend_30d.length ? dashboard.rate_trend_30d : trend) || [];
 
-  const rateChartData = trend.map((r) => ({
+  const rateChartData = trendPoints.map((r) => ({
     date: (r.rate_date || r.date || "").slice(5),
     "22K": r.gold_22k,
     "24K": r.gold_24k,
@@ -144,7 +144,7 @@ export default function Dashboard() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Customers" value={String(counts.customers ?? 0)} icon={Users} variant="primary" />
+        <StatCard title="Total Customers" value={String(customersTotal)} icon={Users} variant="primary" />
         <StatCard title="Active Loans" value={String(activeLoans)} subtitle={`${overdueLoans} overdue`} icon={ArrowLeftRight} variant="warning" />
         <StatCard title="Loans Outstanding" value={formatCurrency(loansDue)} subtitle={`Disbursed: ${formatCurrency(loansDisbursed)}`} icon={TrendingDown} variant="destructive" />
         <StatCard title="Purchase Revenue" value={formatCurrency(purchaseRevenue)} subtitle={`Due: ${formatCurrency(purchaseDue)}`} icon={TrendingUp} variant="success" />
@@ -153,8 +153,8 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Gold Holdings" value={`${goldGrams}g`} subtitle="From active loans" icon={Scale} variant="primary" />
         <StatCard title="Silver Holdings" value={`${silverGrams}g`} subtitle="From active loans" icon={Scale} />
-        <StatCard title="Total Purchases" value={String(counts.purchases ?? 0)} icon={IndianRupee} />
-        <StatCard title="Total Loans" value={String(counts.loans ?? 0)} icon={ArrowLeftRight} />
+        <StatCard title="Total Purchases" value={String(totalPurchases)} icon={IndianRupee} />
+        <StatCard title="Total Loans" value={String(totalLoans)} icon={ArrowLeftRight} />
       </div>
 
       {/* Gold rate trend */}
