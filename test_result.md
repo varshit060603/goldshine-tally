@@ -301,3 +301,47 @@ agent_communication:
       - Gold Rate: 7200/6600/5400/92 for 2026-07-12
       
       NO CRITICAL ISSUES FOUND. Backend is production-ready.
+
+  - agent: "main"
+    message: |
+      BUG FIX: User reported "Blocked request. This host is not allowed" error when accessing preview URL.
+      
+      Applied fix: Added `allowedHosts: true` to both server and preview sections in /app/frontend/vite.config.ts
+      to disable Vite's host header check. This allows the app to work with any preview host (emergentagent.com
+      or emergentcf.cloud domains).
+      
+      Restarted frontend service via supervisorctl.
+      
+      Testing agent: Please verify the fix by testing both URLs and confirming no "Blocked request" error appears.
+
+  - agent: "testing"
+    message: |
+      ✅ BUG FIX VERIFIED - "Blocked request" error RESOLVED
+      
+      Tested both preview URLs with comprehensive Playwright script:
+      
+      **Main Preview URL (https://tally-tracker-51.preview.emergentagent.com):**
+      ✅ HTTP Status: 200 - SUCCESS
+      ✅ NO "Blocked request" error in page content
+      ✅ NO host-blocking errors in console logs
+      ✅ DhanMitra branding visible
+      ✅ Landing page renders correctly with hero: "The simplest way to run your gold loan & pawn shop"
+      ✅ Login button clickable
+      ✅ Login form renders successfully (Email/Password fields visible)
+      
+      **Cluster URL (https://tally-tracker-51.cluster-9.preview.emergentcf.cloud):**
+      ⚠️ HTTP Status: 403 Forbidden (infrastructure/routing issue, NOT Vite host-blocking)
+      ✅ NO "Blocked request" error (Vite host-blocking is resolved)
+      
+      **VERDICT:**
+      The vite.config.ts fix (`allowedHosts: true`) successfully resolved the reported bug. The original
+      "Blocked request. This host is not allowed" Vite error is completely gone. The main preview URL
+      works perfectly. The cluster URL's 403 is a separate infrastructure issue, not the Vite bug.
+      
+      Screenshots captured:
+      - Landing page with DhanMitra branding
+      - Login form rendering correctly
+      
+      Minor console warnings (non-critical):
+      - React Router future flag warnings (v7 migration notices)
+      - Cloudflare RUM network error (unrelated to bug fix)
